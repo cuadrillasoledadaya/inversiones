@@ -1,0 +1,24 @@
+:root {
+  /* Surface */
+  --bg-page: #12171B;
+  --bg-panel: #171E24;
+  --bg-card: #12171B;
+  --bg-input: #171E24;
+  --fg: #EDEAE3;
+  --muted: #8A959E;     /* post-WCAG bump from #6B7684 */
+  --border: #232B33;
+  --border-input: #2A333B;
+  --border-real: #3E6E63;
+
+  /* Brand */
+  --gold: #D4AF37;
+  --gold-focus: #C9A227;
+  --teal: #4FB3A6;
+  --red: #C9576B;
+  --red-bg: #4A2E33;
+
+  /* Fonts (declared; assigned in layout via next/font) */
+  --font-display: var(--font-display-loaded), Georgia, serif;
+  --font-mono: var(--font-mono-loaded), ui-monospace, monospace;
+  --font-sans: var(--font-sans-loaded), system-ui, sans-serif;
+}
