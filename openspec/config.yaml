@@ -1,0 +1,104 @@
+# openspec/config.yaml
+schema: spec-driven
+
+# Project: inversiones
+# Refreshed: 2026-08-10 (supersedes the 2026-08-06 init — see engram #537).
+# Source of truth for behavior: calculadora-inversion.jsx (791 lines).
+
+context: |
+  Tech stack: Next.js 15 (App Router) + React 19 + TypeScript 5 strict + Tailwind 4
+  Architecture: PWA SPA, single-currency EUR (es-ES locale)
+  Persistence: Supabase JS (optional cloud sync) + Dexie 4 (local-first IndexedDB cache)
+  PWA: Serwist (@serwist/next) — service worker, manifest, offline-capable, installable
+  Visual: dark "libro mayor" theme — #12171B / #171E24 / #EDEAE3 / #D4AF37 (gold) / #4FB3A6 (teal) / #C9576B (red)
+  Typography: Fraunces (headings), IBM Plex Mono (numbers), Inter (body)
+  Source of truth: calculadora-inversion.jsx (replicate scope 1:1)
+  Default seed: 2 indices (Vanguard Global Stock Index 5000€/8%, Vanguard Emerging Markets 2000€/6%), 20y, 2.8% avg inflation
+  Math: monthly compounding monthlyReturn=(1+annual/100)^(1/12)-1, decimal.js for money precision
+
+strict_tdd: true
+
+testing:
+  strict_tdd: true
+  status: pending-scaffold
+  notes: |
+    Vitest + @testing-library/react will be installed during Phase 1 scaffold.
+    sdd-apply MUST verify Vitest is present before requiring red-green-refactor;
+    if missing, sdd-apply MUST fail fast with a clear message.
+  runner:
+    command: pnpm vitest run
+    framework: vitest 3
+  layers:
+    unit:        { available: false, tool: "vitest 3 (pending scaffold)" }
+    integration: { available: false, tool: "@testing-library/react (pending scaffold)" }
+    e2e:         { available: false, tool: "— (out of scope v1)" }
+  coverage:
+    available: false
+    command: pnpm vitest run --coverage
+  quality:
+    linter:       { available: false, command: "pnpm lint  (ESLint 9, pending scaffold)" }
+    type_checker: { available: false, command: "pnpm typecheck  (tsc strict, pending scaffold)" }
+    formatter:    { available: false, command: "pnpm format  (Prettier 3, pending scaffold)" }
+
+rules:
+  proposal:
+    - Include rollback plan for risky changes
+    - Cross-reference the calculadora-inversion.jsx sections being modified
+  specs:
+    - Use Given/When/Then for scenarios
+    - Use RFC 2119 keywords (MUST, SHALL, SHOULD, MAY)
+    - Money: every EUR amount, inflation factor, and compounded value MUST be
+      validated against the JSX reference implementation (golden values from
+      the default seed: 2 indices, 20 years, 2.8% avg inflation)
+  design:
+    - Include sequence diagrams for complex flows (fund lookup via Claude API,
+      Supabase sync, service-worker offline boot)
+    - Document architecture decisions with rationale
+    - Phase data model MUST match JSX exactly: per-index array of phases
+      {from, to, monthly}; active phase for a given year = phase whose
+      [from, to] contains that year
+  tasks:
+    - Group by phase, use hierarchical numbering
+    - Keep tasks completable in one session
+    - Default seed (2 indices, 20y, 2.8%) MUST be the first verifiable scenario
+  apply:
+    guidelines:
+      - Follow existing code patterns; the JSX is the scaffold reference
+      - Use decimal.js for any monetary computation — never raw floats
+      - Colors, typography, and copy MUST match the JSX palette verbatim
+    tdd: true
+    test_command: pnpm vitest run
+  verify:
+    test_command: pnpm vitest run
+    build_command: pnpm build
+    coverage_threshold: 80
+  archive:
+    - Warn before merging destructive deltas
+
+domain_hints:
+  primary_domains:
+    - calculation-engine    # compounding, phase resolution, real value adjustment
+    - ui-and-theme          # ComposedChart, hero cards, breakdown table, dark theme
+    - inflation-editor      # per-year series, real markers, average fill
+    - fund-lookup           # Claude API + extractJsonObject brace-matching helper
+    - persistence           # Dexie cache + optional Supabase sync
+    - pwa-shell             # Serwist service worker, manifest, installability
+
+out_of_scope:
+  - Multi-country / multi-currency support (EUR only, es-ES locale)
+  - World Bank CPI integration (manual inflation series only)
+  - FX conversion (Frankfurter) — single currency, no FX
+  - Twelve Data fund prices — manual rates only
+  - i18n ES + EN — es-ES only (the JSX is es-ES only)
+  - Lump-sum comparator — not in JSX
+  - LWW conflict resolution for Supabase — re-evaluate from new schema in sdd-design
+
+supersedes:
+  engram_observation: 537
+  engram_topic_key: sdd/inversiones/project-context
+  reason: |
+    Project direction pivoted 2026-08-10. The old init described a multi-country,
+    multi-currency, ES+EN PWA with World Bank CPI, Frankfurter FX, Twelve Data
+    fund prices, lump-sum comparator, and LWW conflict resolution. The new
+    direction is a JSX-driven single-currency (EUR) PWA with Supabase + Dexie
+    local-first persistence and Serwist. All previous scope is OBSOLETE.
