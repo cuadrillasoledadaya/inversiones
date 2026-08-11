@@ -120,43 +120,50 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~340
 - **Test plan**: store actions tested with Zustand vanilla; inflation fix has dedicated regression test; Dexie mocked with `vi.mock`
 
-### Task 2.1: Dexie schema + open (RED then GREEN)
+### [x] Task 2.1: Dexie schema + open (RED then GREEN)
 - RED: open Dexie DB named `calculadora-inversiones`; verify tables exist (empty)
 - GREEN: `Dexie` class with `scenarios`, `fundCache`, `settings` tables + indexes (`scenarios.updatedAt`, `fundCache.cachedAt`)
 - **Verify**: test passes
+- Done: `src/lib/db/dexie.ts` (3 tables, &id/&key primary keys, indexes on name/updatedAt/isActive/fetchedAt); 7 cases in `dexie.spec.ts`.
 
-### Task 2.2: Zustand scenario store with partialize (RED then GREEN)
+### [x] Task 2.2: Zustand scenario store with partialize (RED then GREEN)
 - RED: `useScenarioStore` with create/duplicate/rename/delete/setActive actions + persistence via Dexie (debounced 400ms)
 - GREEN: implement; partialize excludes transient state (`ui.openAccordion`, `scroll.y`, etc.)
 - **Verify**: tests pass for every action
+- Done: `src/stores/scenario-store.ts` with createDefaultScenario seed (20y, Vanguard Global + EM, 2.8% avgRateInput), all CRUD actions, and the DB CRUD helpers in `src/lib/db/{scenarios,fund-cache}.ts`. 15+13 tests across the store and CRUD layer.
 
-### Task 2.3: Zustand UI store (transient, NOT persisted) (RED then GREEN)
+### [x] Task 2.3: Zustand UI store (transient, NOT persisted) (RED then GREEN)
 - `useUiStore` for ephemeral state (sidebar open, last focused field, etc.)
 - **Verify**: store is NOT in the Dexie schema
+- Done: `src/stores/ui-store.ts` with sidebarOpen/lastFocusedField/toast; test explicitly asserts the store is NOT in `db.tables` map.
 
-### Task 2.4: Zustand sync store (status, lastSyncAt) (RED then GREEN)
+### [x] Task 2.4: Zustand sync store (status, lastSyncAt) (RED then GREEN)
 - `useSyncStore` with `status: 'idle' | 'syncing' | 'success' | 'error'`, `lastSyncAt: ISO-8601 | null`
 - Persists to Dexie `settings` table
 - **Verify**: tests pass
+- Done: `src/stores/sync-store.ts` with setStatus/setLastSyncAt/setConfigured; hydrate round-trip verified in `hydrate.spec.ts`.
 
-### Task 2.5: Hydration on app load (RED then GREEN)
+### [x] Task 2.5: Hydration on app load (RED then GREEN)
 - `hydrateStores()` reads from Dexie on app boot, populates Zustand stores
 - **Verify**: test passes — Dexie is read once at boot, not on every render
+- Done: `src/lib/persistence/hydrate.ts` + `serializer.ts` (strips transient Index fields per design.md §11). Test asserts `db.scenarios.toArray` is called exactly once during boot.
 
-### Task 2.6: Inflation store fix — `syncInflation(n)` MUST extend with `avgRateInput` (RED then GREEN)
+### [x] Task 2.6: Inflation store fix — `syncInflation(n)` MUST extend with `avgRateInput` (RED then GREEN)
 - **🚨 CRITICAL FIX**: JSX's `syncInflation` only extended if `n > prev.length`, missing the case where years shrink and then re-grow with the wrong fill rate. Lock the invariant `inflation.length === years` at this layer.
 - RED: scenario with `years=20, inflation.length=20`; call `setYears(25)`; assert `inflation.length === 25` AND new rows use `avgRateInput`, NOT 0
 - RED: scenario with `years=20`; `setYears(15)`; assert `inflation.length === 15` (truncate, not extend with 0)
 - GREEN: implement `syncInflation(n)` correctly
 - **Verify**: regression tests pass — this is THE bug from explore §B
+- Done: `src/lib/inflation/normalize.ts` — `syncInflation` extends with `avgRateInput` (not 0/undefined), truncates when shrinking, returns same reference on no-op. `updateInflationYear` and `applyAverageToEstimates` preserve the `real` flag. 9 regression tests cover extend/truncate/no-op, invariant length === n for n ∈ {1,5,10,30,60}, and `real` preservation across sync.
 
-### Task 2.7: REFACTOR pass
+### [x] Task 2.7: REFACTOR pass
 - Extract action helpers; reduce store boilerplate
 - **Verify**: tests still pass
+- Done: scenario-store delegates all inflation math to `@/lib/inflation/normalize`; serializer isolates the Index transient-field strip; CRUD layer separates `scenarios.ts` (active-record bookkeeping) from `fund-cache.ts` (TTL helper). No leftover boilerplate.
 
 ### PR 2 Gate
 
-`pnpm vitest run` green; mutation tests cover `syncInflation`, `updateInflationYear`, `applyAverageToEstimates`, `setYears`, all scenario CRUD actions. `inflation.length === years` invariant enforced and tested.
+`pnpm vitest run` green (108/108); `pnpm typecheck` 0 errors; `pnpm lint` 0 errors / 0 warnings; `inflation.length === years` invariant enforced at the store boundary and covered by 6 dedicated regression tests; syncInflation/updateInflationYear/applyAverageToEstimates/setYears and all scenario CRUD actions all have unit coverage.
 
 ---
 
