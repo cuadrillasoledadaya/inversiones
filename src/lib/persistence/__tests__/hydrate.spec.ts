@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import 'fake-indexeddb/auto';
-import { hydrateStores } from '../hydrate';
+import { hydrateStores, _stopAutoSaveForTests } from '../hydrate';
 import { useScenarioStore } from '@/stores/scenario-store';
 import { useSyncStore } from '@/stores/sync-store';
 import { db } from '@/lib/db/dexie';
@@ -9,6 +9,7 @@ describe('Hydration (Task 2.5)', () => {
   beforeEach(async () => {
     await db.scenarios.clear();
     await db.settings.clear();
+    _stopAutoSaveForTests();
     // Reset stores
     useScenarioStore.setState({
       scenarioName: 'Mi Escenario',
@@ -22,6 +23,10 @@ describe('Hydration (Task 2.5)', () => {
       lastSyncAt: null,
       isConfigured: false,
     });
+  });
+
+  afterEach(() => {
+    _stopAutoSaveForTests();
   });
 
   it('hydrates from an active scenario in Dexie', async () => {
