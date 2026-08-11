@@ -31,6 +31,14 @@ export interface ScenarioState {
 
 const INDEX_COLORS = ['#D4AF37', '#4FB3A6', '#C9576B', '#8A959E', '#EDEAE3', '#6B7684'];
 
+const MIN_HORIZON_YEARS = 1;
+const MAX_HORIZON_YEARS = 60;
+
+function clampYears(n: number): number {
+  if (!Number.isFinite(n)) return MIN_HORIZON_YEARS;
+  return Math.min(MAX_HORIZON_YEARS, Math.max(MIN_HORIZON_YEARS, Math.floor(n)));
+}
+
 function makeDefaultInflation(years: number, rate: number): MutableInflationRow[] {
   return Array.from({ length: years }, (_, i) => ({ year: i + 1, rate, real: false }));
 }
@@ -81,8 +89,9 @@ export const useScenarioStore = create<ScenarioState>()(
     setScenarioName: (name: string) => set({ scenarioName: name }),
 
     setYears: (n: number) => {
-      set({ years: n });
-      get().syncInflation(n);
+      const clamped = clampYears(n);
+      set({ years: clamped });
+      get().syncInflation(clamped);
     },
 
     setAvgRateInput: (rate: number) => set({ avgRateInput: rate }),

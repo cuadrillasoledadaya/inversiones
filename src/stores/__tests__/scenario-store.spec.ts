@@ -150,4 +150,36 @@ describe('Scenario store (Task 2.2)', () => {
     useScenarioStore.getState().setScenarioName('My Portfolio');
     expect(useScenarioStore.getState().scenarioName).toBe('My Portfolio');
   });
+
+  describe('setYears validation (review F1)', () => {
+    it('clamps negative years to 1', () => {
+      useScenarioStore.getState().setYears(-5);
+      expect(useScenarioStore.getState().years).toBe(1);
+    });
+
+    it('clamps zero to 1', () => {
+      useScenarioStore.getState().setYears(0);
+      expect(useScenarioStore.getState().years).toBe(1);
+    });
+
+    it('clamps years above 60 to 60', () => {
+      useScenarioStore.getState().setYears(999);
+      expect(useScenarioStore.getState().years).toBe(60);
+    });
+
+    it('floors fractional years', () => {
+      useScenarioStore.getState().setYears(12.7);
+      expect(useScenarioStore.getState().years).toBe(12);
+    });
+
+    it('replaces NaN with 1', () => {
+      useScenarioStore.getState().setYears(Number.NaN);
+      expect(useScenarioStore.getState().years).toBe(1);
+    });
+
+    it('keeps inflation.length synced after clamp', () => {
+      useScenarioStore.getState().setYears(-5);
+      expect(useScenarioStore.getState().inflation).toHaveLength(1);
+    });
+  });
 });
