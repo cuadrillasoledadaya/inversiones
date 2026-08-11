@@ -175,37 +175,37 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~370
 - **Test plan**: RTL for add/remove index, add/remove phase, year change auto-extends inflation, locale routing resolves `/` → `/es`
 
-### Task 3.1: RSC layout + locale routing
+### Task 3.1: RSC layout + locale routing ✅
 - `src/app/[locale]/layout.tsx` server component — loads fonts, renders `<html lang="es">`, wraps children in `<I18nProvider>`
 - `src/middleware.ts` (or `next.config.ts` redirects) routes `/` → `/es`
 - `generateStaticParams` returns `['es']`
 - **Verify**: `/` redirects to `/es`; `/es` renders
 
-### Task 3.2: Calculator island (client boundary)
+### Task 3.2: Calculator island (client boundary) ✅
 - `src/components/calculator-island.tsx` marked `"use client"` — single hydration boundary
 - Imports scenario store, hydrates from Dexie on mount
 - **Verify**: hydration visible in React DevTools; no scenario data on server
 
-### Task 3.3: Horizon field + IndexCard + PhaseRow
+### Task 3.3: Horizon field + IndexCard + PhaseRow ✅
 - Horizon: number input 1–60, calls `setYears` + `syncInflation`
 - IndexCard: name (editable), capital initial (€), rate (%), rate preset chips, phase rows
 - PhaseRow: from/to year pickers + monthly € input + delete button
 - **Verify**: RTL — add index, add phase, delete phase, edit name, edit rate
 
-### Task 3.4: Rate presets chips (MSCI World 8, S&P 500 9, Emergentes 6, Nasdaq 100 11)
+### Task 3.4: Rate presets chips (MSCI World 8, S&P 500 9, Emergentes 6, Nasdaq 100 11) ✅
 - Clicking a chip sets the index's rate
 - **Verify**: RTL — click each chip, assert rate updates
 
-### Task 3.5: Inflation grid (read-only here; editor is PR 5)
+### Task 3.5: Inflation grid (read-only here; editor is PR 5) ✅
 - Display only — values from store
 - **Verify**: renders the inflation array length equal to years
 
-### Task 3.6: Accessibility primitives (IconButton aria-label enforced by TS)
+### Task 3.6: Accessibility primitives (IconButton aria-label enforced by TS) ✅
 - All icon buttons have `aria-label` (TS enforces via IconButton wrapper)
 - `:focus-visible` gold outline (`#C9A227`)
 - **Verify**: TS compile fails if any IconButton lacks aria-label
 
-### Task 3.7: REFACTOR pass
+### Task 3.7: REFACTOR pass ✅
 
 ### PR 3 Gate
 
