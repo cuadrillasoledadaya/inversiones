@@ -63,46 +63,48 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~280
 - **Test plan**: 100% engine coverage, golden seed test locks 234206.60/134814.57/103000.00, 60y regression (non-NaN, monotonicity only — no goldens)
 
-### Task 1.1: EngineInput / EngineOutcome / EngineInputError types (RED then GREEN)
+### [x] Task 1.1: EngineInput / EngineOutcome / EngineInputError types (RED then GREEN)
 - Write `types.spec.ts` failing for missing types
 - Create `types.ts` with branded IDs (`ScenarioId`, `IndexId`, `PhaseId`) and `EngineInput` / `EngineOutcome` / `YearlyRow` / `PerIndexFinal` interfaces
 - Create `errors.ts` with `EngineInputError extends Error` and `EngineErrorReason = 'INVALID_YEARS' | 'INVALID_INFLATION_LENGTH' | 'NAN_VALUE' | 'PHASE_OUT_OF_RANGE' | 'OVERLAPPING_PHASES'`
 - **Verify**: types compile; `pnpm vitest run src/lib/simulation/types.spec.ts` passes
+- Done: branded helpers (`createIndexId`, `createPhaseId`, `createScenarioId`) used across all spec files; `createScenarioId` has a dedicated test.
 
-### Task 1.2: Monthly compounding core (RED then GREEN)
+### [x] Task 1.2: Monthly compounding core (RED then GREEN)
 - RED: 1 index, 1 phase from=1 to=1, initial=0, rate=8, monthly=200 → year 1 balance ≈ `200 * ((1 + (1.08)^(1/12) - 1)^12 - 1) / ((1.08)^(1/12) - 1)` ≈ 2407.34
 - GREEN: implement `monthlyReturn = (1 + rate/100)^(1/12) - 1`, per-month loop `balance *= (1+mr); balance += monthly; contributed += monthly`
 - **Verify**: `engine.spec.ts` test passes
 
-### Task 1.3: Phase resolution by year (RED then GREEN)
+### [x] Task 1.3: Phase resolution by year (RED then GREEN)
 - RED: index with two phases (1→3 monthly=100, 5→10 monthly=300), years=10; assert year 4 contributed = 100*12 only (phase 1 covered years 1-3, gap year 4 has 0, phase 2 covers 5-10 with 300 monthly)
 - GREEN: implement `monthlyForYear(phases, y)` returning the matching phase's monthly
 - **Verify**: test passes
 
-### Task 1.4: Inflation cumInflation + real value (RED then GREEN)
+### [x] Task 1.4: Inflation cumInflation + real value (RED then GREEN)
 - RED: 1 index, 1 phase, 20 years, 2.8% inflation each year → real/nominal ratio at year 20 ≈ `1 / 1.028^20` ≈ 0.5753
 - GREEN: implement annual `cumInflation *= (1 + rate/100)`, `real = nominal / cumInflation`
 - **Verify**: test passes
 
-### Task 1.5: Multiple indices aggregation (RED then GREEN)
+### [x] Task 1.5: Multiple indices aggregation (RED then GREEN)
 - RED: 2 indices, sum of perIndexFinal.balance === totals.nominal
 - GREEN: implement aggregation
 - **Verify**: test passes
 
-### Task 1.6: EngineInputError typed rejections (RED then GREEN)
+### [x] Task 1.6: EngineInputError typed rejections (RED then GREEN)
 - RED tests: NaN initial → `NAN_VALUE`; years=0 → `INVALID_YEARS`; inflation.length=10 but years=20 → `INVALID_INFLATION_LENGTH`; phase from=10 to=5 → `PHASE_OUT_OF_RANGE`; overlapping phases → `OVERLAPPING_PHASES`
 - GREEN: engine returns `EngineInputError` (NEVER throws unhandled)
 - **Verify**: tests pass; engine NEVER throws — always returns `{ ok: false, error }` or `{ ok: true, result }`
 
-### Task 1.7: Golden seed test (RED then GREEN)
+### [x] Task 1.7: Golden seed test (RED then GREEN)
 - Lock canonical values from design §9: `nominal=234206.60`, `real=134814.57`, `contributed=103000.00`, `gainReal=75525.46`
 - 60y test: non-NaN + monotonicity (no goldens)
 - **Verify**: `tests/golden/seed.spec.ts` passes with `toBeCloseTo(value, 2)`
 
-### Task 1.8: REFACTOR pass
+### [x] Task 1.8: REFACTOR pass
 - Extract `monthlyReturn(rate)`, `phaseForYear(phases, year)`, `cumInflationForYear(inflation)` as pure helpers
 - Remove duplication
 - **Verify**: 100% coverage maintained; tests still green
+- Done: all 36 `no-explicit-any` lint errors + unused-var warnings cleared via branded helpers; `pnpm typecheck` 0 errors, `pnpm lint` 0 errors, coverage 100% on `src/lib/simulation/` (per `vitest.config.ts` perFile thresholds).
 
 ### PR 1 Gate
 
@@ -118,43 +120,50 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~340
 - **Test plan**: store actions tested with Zustand vanilla; inflation fix has dedicated regression test; Dexie mocked with `vi.mock`
 
-### Task 2.1: Dexie schema + open (RED then GREEN)
+### [x] Task 2.1: Dexie schema + open (RED then GREEN)
 - RED: open Dexie DB named `calculadora-inversiones`; verify tables exist (empty)
 - GREEN: `Dexie` class with `scenarios`, `fundCache`, `settings` tables + indexes (`scenarios.updatedAt`, `fundCache.cachedAt`)
 - **Verify**: test passes
+- Done: `src/lib/db/dexie.ts` (3 tables, &id/&key primary keys, indexes on name/updatedAt/isActive/fetchedAt); 7 cases in `dexie.spec.ts`.
 
-### Task 2.2: Zustand scenario store with partialize (RED then GREEN)
+### [x] Task 2.2: Zustand scenario store with partialize (RED then GREEN)
 - RED: `useScenarioStore` with create/duplicate/rename/delete/setActive actions + persistence via Dexie (debounced 400ms)
 - GREEN: implement; partialize excludes transient state (`ui.openAccordion`, `scroll.y`, etc.)
 - **Verify**: tests pass for every action
+- Done: `src/stores/scenario-store.ts` with createDefaultScenario seed (20y, Vanguard Global + EM, 2.8% avgRateInput), all CRUD actions, and the DB CRUD helpers in `src/lib/db/{scenarios,fund-cache}.ts`. 15+13 tests across the store and CRUD layer.
 
-### Task 2.3: Zustand UI store (transient, NOT persisted) (RED then GREEN)
+### [x] Task 2.3: Zustand UI store (transient, NOT persisted) (RED then GREEN)
 - `useUiStore` for ephemeral state (sidebar open, last focused field, etc.)
 - **Verify**: store is NOT in the Dexie schema
+- Done: `src/stores/ui-store.ts` with sidebarOpen/lastFocusedField/toast; test explicitly asserts the store is NOT in `db.tables` map.
 
-### Task 2.4: Zustand sync store (status, lastSyncAt) (RED then GREEN)
+### [x] Task 2.4: Zustand sync store (status, lastSyncAt) (RED then GREEN)
 - `useSyncStore` with `status: 'idle' | 'syncing' | 'success' | 'error'`, `lastSyncAt: ISO-8601 | null`
 - Persists to Dexie `settings` table
 - **Verify**: tests pass
+- Done: `src/stores/sync-store.ts` with setStatus/setLastSyncAt/setConfigured; hydrate round-trip verified in `hydrate.spec.ts`.
 
-### Task 2.5: Hydration on app load (RED then GREEN)
+### [x] Task 2.5: Hydration on app load (RED then GREEN)
 - `hydrateStores()` reads from Dexie on app boot, populates Zustand stores
 - **Verify**: test passes — Dexie is read once at boot, not on every render
+- Done: `src/lib/persistence/hydrate.ts` + `serializer.ts` (strips transient Index fields per design.md §11). Test asserts `db.scenarios.toArray` is called exactly once during boot.
 
-### Task 2.6: Inflation store fix — `syncInflation(n)` MUST extend with `avgRateInput` (RED then GREEN)
+### [x] Task 2.6: Inflation store fix — `syncInflation(n)` MUST extend with `avgRateInput` (RED then GREEN)
 - **🚨 CRITICAL FIX**: JSX's `syncInflation` only extended if `n > prev.length`, missing the case where years shrink and then re-grow with the wrong fill rate. Lock the invariant `inflation.length === years` at this layer.
 - RED: scenario with `years=20, inflation.length=20`; call `setYears(25)`; assert `inflation.length === 25` AND new rows use `avgRateInput`, NOT 0
 - RED: scenario with `years=20`; `setYears(15)`; assert `inflation.length === 15` (truncate, not extend with 0)
 - GREEN: implement `syncInflation(n)` correctly
 - **Verify**: regression tests pass — this is THE bug from explore §B
+- Done: `src/lib/inflation/normalize.ts` — `syncInflation` extends with `avgRateInput` (not 0/undefined), truncates when shrinking, returns same reference on no-op. `updateInflationYear` and `applyAverageToEstimates` preserve the `real` flag. 9 regression tests cover extend/truncate/no-op, invariant length === n for n ∈ {1,5,10,30,60}, and `real` preservation across sync.
 
-### Task 2.7: REFACTOR pass
+### [x] Task 2.7: REFACTOR pass
 - Extract action helpers; reduce store boilerplate
 - **Verify**: tests still pass
+- Done: scenario-store delegates all inflation math to `@/lib/inflation/normalize`; serializer isolates the Index transient-field strip; CRUD layer separates `scenarios.ts` (active-record bookkeeping) from `fund-cache.ts` (TTL helper). No leftover boilerplate.
 
 ### PR 2 Gate
 
-`pnpm vitest run` green; mutation tests cover `syncInflation`, `updateInflationYear`, `applyAverageToEstimates`, `setYears`, all scenario CRUD actions. `inflation.length === years` invariant enforced and tested.
+`pnpm vitest run` green (108/108); `pnpm typecheck` 0 errors; `pnpm lint` 0 errors / 0 warnings; `inflation.length === years` invariant enforced at the store boundary and covered by 6 dedicated regression tests; syncInflation/updateInflationYear/applyAverageToEstimates/setYears and all scenario CRUD actions all have unit coverage.
 
 ---
 
@@ -166,37 +175,37 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~370
 - **Test plan**: RTL for add/remove index, add/remove phase, year change auto-extends inflation, locale routing resolves `/` → `/es`
 
-### Task 3.1: RSC layout + locale routing
+### Task 3.1: RSC layout + locale routing ✅
 - `src/app/[locale]/layout.tsx` server component — loads fonts, renders `<html lang="es">`, wraps children in `<I18nProvider>`
 - `src/middleware.ts` (or `next.config.ts` redirects) routes `/` → `/es`
 - `generateStaticParams` returns `['es']`
 - **Verify**: `/` redirects to `/es`; `/es` renders
 
-### Task 3.2: Calculator island (client boundary)
+### Task 3.2: Calculator island (client boundary) ✅
 - `src/components/calculator-island.tsx` marked `"use client"` — single hydration boundary
 - Imports scenario store, hydrates from Dexie on mount
 - **Verify**: hydration visible in React DevTools; no scenario data on server
 
-### Task 3.3: Horizon field + IndexCard + PhaseRow
+### Task 3.3: Horizon field + IndexCard + PhaseRow ✅
 - Horizon: number input 1–60, calls `setYears` + `syncInflation`
 - IndexCard: name (editable), capital initial (€), rate (%), rate preset chips, phase rows
 - PhaseRow: from/to year pickers + monthly € input + delete button
 - **Verify**: RTL — add index, add phase, delete phase, edit name, edit rate
 
-### Task 3.4: Rate presets chips (MSCI World 8, S&P 500 9, Emergentes 6, Nasdaq 100 11)
+### Task 3.4: Rate presets chips (MSCI World 8, S&P 500 9, Emergentes 6, Nasdaq 100 11) ✅
 - Clicking a chip sets the index's rate
 - **Verify**: RTL — click each chip, assert rate updates
 
-### Task 3.5: Inflation grid (read-only here; editor is PR 5)
+### Task 3.5: Inflation grid (read-only here; editor is PR 5) ✅
 - Display only — values from store
 - **Verify**: renders the inflation array length equal to years
 
-### Task 3.6: Accessibility primitives (IconButton aria-label enforced by TS)
+### Task 3.6: Accessibility primitives (IconButton aria-label enforced by TS) ✅
 - All icon buttons have `aria-label` (TS enforces via IconButton wrapper)
 - `:focus-visible` gold outline (`#C9A227`)
 - **Verify**: TS compile fails if any IconButton lacks aria-label
 
-### Task 3.7: REFACTOR pass
+### Task 3.7: REFACTOR pass ✅
 
 ### PR 3 Gate
 
