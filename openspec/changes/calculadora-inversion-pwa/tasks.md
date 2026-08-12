@@ -278,17 +278,17 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~200
 - **Test plan**: store mutations covered; UI behavior covered; **regression test for the years-change bug**
 
-### Task 5.1: Inline edit per row → sets `real=true`
+### [x] Task 5.1: Inline edit per row → sets `real=true`
 - Each inflation row is now editable
 - On edit, dispatch `updateInflationYear(idx, val)` which sets `real: true`
 - **Verify**: RTL — edit row, assert `real=true`
 
-### Task 5.2: "Aplicar a años sin dato real" button
+### [x] Task 5.2: "Aplicar a años sin dato real" button
 - Global `avgRateInput` field
 - Button dispatches `applyAverageToEstimates` which fills non-real rows from avg
 - **Verify**: RTL — set avg, click button, assert non-real rows updated, real rows untouched
 
-### Task 5.3: Regression test for years-change path
+### [x] Task 5.3: Regression test for years-change path
 - **🚨 Same fix as Task 2.6 but at the component level**: change years 20→25 in the UI, assert new rows use `avgRateInput`, NOT 0
 - **Verify**: RTL — change years, observe new rows
 
