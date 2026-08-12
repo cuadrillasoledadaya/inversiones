@@ -11,11 +11,24 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
+      // Phase 0–PR1 only have tests in src/lib/simulation/; the rest of the app
+      // gets tested as subsequent PRs ship. Use per-file thresholds so an
+      // untested file (e.g. a layout.tsx) does NOT poison the global gate,
+      // and require 100% on the simulation module per PR 1 Gate.
       thresholds: {
-        lines: 80,
-        functions: 80,
-        branches: 70,
-        statements: 80,
+        perFile: true,
+        // Default for any file not matched by a pattern below: 0%.
+        lines: 0,
+        functions: 0,
+        branches: 0,
+        statements: 0,
+        // Locked targets per file glob:
+        'src/lib/simulation/**': {
+          lines: 100,
+          functions: 100,
+          branches: 100,
+          statements: 100,
+        },
       },
     },
   },

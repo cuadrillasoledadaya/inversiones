@@ -63,46 +63,48 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~280
 - **Test plan**: 100% engine coverage, golden seed test locks 234206.60/134814.57/103000.00, 60y regression (non-NaN, monotonicity only — no goldens)
 
-### Task 1.1: EngineInput / EngineOutcome / EngineInputError types (RED then GREEN)
+### [x] Task 1.1: EngineInput / EngineOutcome / EngineInputError types (RED then GREEN)
 - Write `types.spec.ts` failing for missing types
 - Create `types.ts` with branded IDs (`ScenarioId`, `IndexId`, `PhaseId`) and `EngineInput` / `EngineOutcome` / `YearlyRow` / `PerIndexFinal` interfaces
 - Create `errors.ts` with `EngineInputError extends Error` and `EngineErrorReason = 'INVALID_YEARS' | 'INVALID_INFLATION_LENGTH' | 'NAN_VALUE' | 'PHASE_OUT_OF_RANGE' | 'OVERLAPPING_PHASES'`
 - **Verify**: types compile; `pnpm vitest run src/lib/simulation/types.spec.ts` passes
+- Done: branded helpers (`createIndexId`, `createPhaseId`, `createScenarioId`) used across all spec files; `createScenarioId` has a dedicated test.
 
-### Task 1.2: Monthly compounding core (RED then GREEN)
+### [x] Task 1.2: Monthly compounding core (RED then GREEN)
 - RED: 1 index, 1 phase from=1 to=1, initial=0, rate=8, monthly=200 → year 1 balance ≈ `200 * ((1 + (1.08)^(1/12) - 1)^12 - 1) / ((1.08)^(1/12) - 1)` ≈ 2407.34
 - GREEN: implement `monthlyReturn = (1 + rate/100)^(1/12) - 1`, per-month loop `balance *= (1+mr); balance += monthly; contributed += monthly`
 - **Verify**: `engine.spec.ts` test passes
 
-### Task 1.3: Phase resolution by year (RED then GREEN)
+### [x] Task 1.3: Phase resolution by year (RED then GREEN)
 - RED: index with two phases (1→3 monthly=100, 5→10 monthly=300), years=10; assert year 4 contributed = 100*12 only (phase 1 covered years 1-3, gap year 4 has 0, phase 2 covers 5-10 with 300 monthly)
 - GREEN: implement `monthlyForYear(phases, y)` returning the matching phase's monthly
 - **Verify**: test passes
 
-### Task 1.4: Inflation cumInflation + real value (RED then GREEN)
+### [x] Task 1.4: Inflation cumInflation + real value (RED then GREEN)
 - RED: 1 index, 1 phase, 20 years, 2.8% inflation each year → real/nominal ratio at year 20 ≈ `1 / 1.028^20` ≈ 0.5753
 - GREEN: implement annual `cumInflation *= (1 + rate/100)`, `real = nominal / cumInflation`
 - **Verify**: test passes
 
-### Task 1.5: Multiple indices aggregation (RED then GREEN)
+### [x] Task 1.5: Multiple indices aggregation (RED then GREEN)
 - RED: 2 indices, sum of perIndexFinal.balance === totals.nominal
 - GREEN: implement aggregation
 - **Verify**: test passes
 
-### Task 1.6: EngineInputError typed rejections (RED then GREEN)
+### [x] Task 1.6: EngineInputError typed rejections (RED then GREEN)
 - RED tests: NaN initial → `NAN_VALUE`; years=0 → `INVALID_YEARS`; inflation.length=10 but years=20 → `INVALID_INFLATION_LENGTH`; phase from=10 to=5 → `PHASE_OUT_OF_RANGE`; overlapping phases → `OVERLAPPING_PHASES`
 - GREEN: engine returns `EngineInputError` (NEVER throws unhandled)
 - **Verify**: tests pass; engine NEVER throws — always returns `{ ok: false, error }` or `{ ok: true, result }`
 
-### Task 1.7: Golden seed test (RED then GREEN)
+### [x] Task 1.7: Golden seed test (RED then GREEN)
 - Lock canonical values from design §9: `nominal=234206.60`, `real=134814.57`, `contributed=103000.00`, `gainReal=75525.46`
 - 60y test: non-NaN + monotonicity (no goldens)
 - **Verify**: `tests/golden/seed.spec.ts` passes with `toBeCloseTo(value, 2)`
 
-### Task 1.8: REFACTOR pass
+### [x] Task 1.8: REFACTOR pass
 - Extract `monthlyReturn(rate)`, `phaseForYear(phases, year)`, `cumInflationForYear(inflation)` as pure helpers
 - Remove duplication
 - **Verify**: 100% coverage maintained; tests still green
+- Done: all 36 `no-explicit-any` lint errors + unused-var warnings cleared via branded helpers; `pnpm typecheck` 0 errors, `pnpm lint` 0 errors, coverage 100% on `src/lib/simulation/` (per `vitest.config.ts` perFile thresholds).
 
 ### PR 1 Gate
 
