@@ -364,43 +364,43 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~290
 - **Test plan**: mocked Supabase client (`vi.mock`), LWW resolution tested for both branches, conflict toast
 
-### Task 7.1: Supabase client — env-gated
+### [x] Task 7.1: Supabase client — env-gated
 - Already created in Phase 0; verify and harden
 - Returns `null` if env vars missing
 - **Verify**: no errors when env missing
 
-### Task 7.2: Anonymous auth bootstrap — `settings.userId` from `crypto.randomUUID()`
+### [x] Task 7.2: Anonymous auth bootstrap — `settings.userId` from `crypto.randomUUID()`
 - On first run, generate UUID v4 and persist to Dexie `settings.userId`
 - Reuse on subsequent runs
 - **Verify**: stable UUID across reloads
 
-### Task 7.3: Push scenario to Supabase
+### [x] Task 7.3: Push scenario to Supabase
 - `pushScenario(scenario)` upserts to `scenarios` table with client-supplied `id`
 - Server trigger sets `updated_at = now()`
 - **Verify**: mock test — push succeeds, trigger fires (verified by `updated_at` change)
 
-### Task 7.4: Pull scenarios from Supabase
+### [x] Task 7.4: Pull scenarios from Supabase
 - `pullScenarios()` fetches all rows for current `user_id`
 - Sorted by `updated_at desc`
 - **Verify**: mock test — pull returns expected shape
 
-### Task 7.5: LWW resolver using server `updated_at`
+### [x] Task 7.5: LWW resolver using server `updated_at`
 - For each remote scenario, compare with local by `updated_at`
 - Newer wins
 - Ties: local wins (deterministic)
 - **Verify**: tests for both branches (local newer → keep local; remote newer → overwrite)
 
-### Task 7.6: Conflict toast on losing-device overwrite
+### [x] Task 7.6: Conflict toast on losing-device overwrite
 - When LWW overwrites local changes, show toast "Tus cambios fueron sobrescritos por otro dispositivo"
 - Toast has action to view the latest
 - **Verify**: RTL — simulate conflict, assert toast
 
-### Task 7.7: SyncStatus UI (idle/syncing/success/error)
+### [x] Task 7.7: SyncStatus UI (idle/syncing/success/error)
 - Button "Sincronizar" + status indicator
 - Hidden entirely (not disabled) when env vars missing
 - **Verify**: RTL — click sync, assert status transitions
 
-### Task 7.8: REFACTOR pass
+### [x] Task 7.8: REFACTOR pass
 
 ### PR 7 Gate
 
