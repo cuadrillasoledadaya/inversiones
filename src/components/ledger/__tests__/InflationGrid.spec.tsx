@@ -139,4 +139,44 @@ describe('InflationGrid', () => {
     expect(state.inflation[1].rate).toBe(3.2);
     expect(state.inflation[2].rate).toBe(3.2);
   });
+
+  // --- Task 5.3: Regression test for years-change path ---
+
+  it('extending years via Horizon fills new rows with avgRateInput, NOT 0', () => {
+    // Start with 20 years at avgRateInput=2.8
+    useScenarioStore.setState({
+      years: 20,
+      avgRateInput: 2.8,
+      inflation: Array.from({ length: 20 }, (_, i) => ({
+        year: i + 1,
+        rate: 2.8,
+        real: false,
+      })),
+    });
+    const { rerender } = render(<InflationGrid />);
+
+    // Change years to 25 via the store (simulates Horizon component calling setYears)
+    useScenarioStore.getState().setYears(25);
+    rerender(<InflationGrid />);
+
+    const state = useScenarioStore.getState();
+    expect(state.years).toBe(25);
+    expect(state.inflation).toHaveLength(25);
+
+    // New rows (21-25) must use avgRateInput, NOT 0
+    for (let i = 20; i < 25; i++) {
+      expect(state.inflation[i].rate).toBe(2.8);
+      expect(state.inflation[i].real).toBe(false);
+    }
+
+    // UI should show 25 year inputs
+    const yearInputs = [];
+    for (let y = 21; y <= 25; y++) {
+      yearInputs.push(screen.getByRole('spinbutton', { name: `Año ${y}` }));
+    }
+    expect(yearInputs).toHaveLength(5);
+    yearInputs.forEach((input) => {
+      expect(input).toHaveValue(2.8);
+    });
+  });
 });
