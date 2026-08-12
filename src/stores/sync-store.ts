@@ -7,10 +7,12 @@ export interface SyncState {
   status: SyncStatus;
   lastSyncAt: string | null;
   isConfigured: boolean;
+  conflictCount: number;
 
   setStatus: (status: SyncStatus) => void;
   setLastSyncAt: (iso: string | null) => void;
   setConfigured: (yes: boolean) => void;
+  setConflictCount: (count: number) => void;
 }
 
 export const useSyncStore = create<SyncState>()(
@@ -18,9 +20,11 @@ export const useSyncStore = create<SyncState>()(
     status: 'idle',
     lastSyncAt: null,
     isConfigured: false,
+    conflictCount: 0,
 
     setStatus: (status) => set({ status }),
     setLastSyncAt: (iso) => set({ lastSyncAt: iso }),
     setConfigured: (yes) => set({ isConfigured: yes }),
+    setConflictCount: (count) => set({ conflictCount: count }),
   })),
 );
