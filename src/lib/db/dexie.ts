@@ -4,15 +4,15 @@ export type ScenarioRecord = {
   id: string;
   name: string;
   isActive: boolean;
-  payload: Record<string, unknown>; // full Scenario payload
+  payload: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
 };
 
 export type FundCacheRecord = {
-  query: string; // normalized
+  key: string;
   result: Record<string, unknown>;
-  cachedAt: string;
+  fetchedAt: string;
 };
 
 export type SettingsRecord = {
@@ -28,11 +28,12 @@ export class InversionesDB extends Dexie {
   constructor() {
     super('calculadora-inversiones');
     this.version(1).stores({
-      scenarios: 'id, updatedAt, isActive',
-      fundCache: 'query, cachedAt',
-      settings: 'key',
+      scenarios: '&id, name, updatedAt, isActive',
+      fundCache: '&key, fetchedAt',
+      settings: '&key',
     });
   }
 }
 
-export const db = typeof window !== 'undefined' ? new InversionesDB() : (null as unknown as InversionesDB);
+export const db =
+  typeof window !== 'undefined' ? new InversionesDB() : (null as unknown as InversionesDB);

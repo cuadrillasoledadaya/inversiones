@@ -63,46 +63,48 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~280
 - **Test plan**: 100% engine coverage, golden seed test locks 234206.60/134814.57/103000.00, 60y regression (non-NaN, monotonicity only — no goldens)
 
-### Task 1.1: EngineInput / EngineOutcome / EngineInputError types (RED then GREEN)
+### [x] Task 1.1: EngineInput / EngineOutcome / EngineInputError types (RED then GREEN)
 - Write `types.spec.ts` failing for missing types
 - Create `types.ts` with branded IDs (`ScenarioId`, `IndexId`, `PhaseId`) and `EngineInput` / `EngineOutcome` / `YearlyRow` / `PerIndexFinal` interfaces
 - Create `errors.ts` with `EngineInputError extends Error` and `EngineErrorReason = 'INVALID_YEARS' | 'INVALID_INFLATION_LENGTH' | 'NAN_VALUE' | 'PHASE_OUT_OF_RANGE' | 'OVERLAPPING_PHASES'`
 - **Verify**: types compile; `pnpm vitest run src/lib/simulation/types.spec.ts` passes
+- Done: branded helpers (`createIndexId`, `createPhaseId`, `createScenarioId`) used across all spec files; `createScenarioId` has a dedicated test.
 
-### Task 1.2: Monthly compounding core (RED then GREEN)
+### [x] Task 1.2: Monthly compounding core (RED then GREEN)
 - RED: 1 index, 1 phase from=1 to=1, initial=0, rate=8, monthly=200 → year 1 balance ≈ `200 * ((1 + (1.08)^(1/12) - 1)^12 - 1) / ((1.08)^(1/12) - 1)` ≈ 2407.34
 - GREEN: implement `monthlyReturn = (1 + rate/100)^(1/12) - 1`, per-month loop `balance *= (1+mr); balance += monthly; contributed += monthly`
 - **Verify**: `engine.spec.ts` test passes
 
-### Task 1.3: Phase resolution by year (RED then GREEN)
+### [x] Task 1.3: Phase resolution by year (RED then GREEN)
 - RED: index with two phases (1→3 monthly=100, 5→10 monthly=300), years=10; assert year 4 contributed = 100*12 only (phase 1 covered years 1-3, gap year 4 has 0, phase 2 covers 5-10 with 300 monthly)
 - GREEN: implement `monthlyForYear(phases, y)` returning the matching phase's monthly
 - **Verify**: test passes
 
-### Task 1.4: Inflation cumInflation + real value (RED then GREEN)
+### [x] Task 1.4: Inflation cumInflation + real value (RED then GREEN)
 - RED: 1 index, 1 phase, 20 years, 2.8% inflation each year → real/nominal ratio at year 20 ≈ `1 / 1.028^20` ≈ 0.5753
 - GREEN: implement annual `cumInflation *= (1 + rate/100)`, `real = nominal / cumInflation`
 - **Verify**: test passes
 
-### Task 1.5: Multiple indices aggregation (RED then GREEN)
+### [x] Task 1.5: Multiple indices aggregation (RED then GREEN)
 - RED: 2 indices, sum of perIndexFinal.balance === totals.nominal
 - GREEN: implement aggregation
 - **Verify**: test passes
 
-### Task 1.6: EngineInputError typed rejections (RED then GREEN)
+### [x] Task 1.6: EngineInputError typed rejections (RED then GREEN)
 - RED tests: NaN initial → `NAN_VALUE`; years=0 → `INVALID_YEARS`; inflation.length=10 but years=20 → `INVALID_INFLATION_LENGTH`; phase from=10 to=5 → `PHASE_OUT_OF_RANGE`; overlapping phases → `OVERLAPPING_PHASES`
 - GREEN: engine returns `EngineInputError` (NEVER throws unhandled)
 - **Verify**: tests pass; engine NEVER throws — always returns `{ ok: false, error }` or `{ ok: true, result }`
 
-### Task 1.7: Golden seed test (RED then GREEN)
+### [x] Task 1.7: Golden seed test (RED then GREEN)
 - Lock canonical values from design §9: `nominal=234206.60`, `real=134814.57`, `contributed=103000.00`, `gainReal=75525.46`
 - 60y test: non-NaN + monotonicity (no goldens)
 - **Verify**: `tests/golden/seed.spec.ts` passes with `toBeCloseTo(value, 2)`
 
-### Task 1.8: REFACTOR pass
+### [x] Task 1.8: REFACTOR pass
 - Extract `monthlyReturn(rate)`, `phaseForYear(phases, year)`, `cumInflationForYear(inflation)` as pure helpers
 - Remove duplication
 - **Verify**: 100% coverage maintained; tests still green
+- Done: all 36 `no-explicit-any` lint errors + unused-var warnings cleared via branded helpers; `pnpm typecheck` 0 errors, `pnpm lint` 0 errors, coverage 100% on `src/lib/simulation/` (per `vitest.config.ts` perFile thresholds).
 
 ### PR 1 Gate
 
@@ -118,43 +120,50 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~340
 - **Test plan**: store actions tested with Zustand vanilla; inflation fix has dedicated regression test; Dexie mocked with `vi.mock`
 
-### Task 2.1: Dexie schema + open (RED then GREEN)
+### [x] Task 2.1: Dexie schema + open (RED then GREEN)
 - RED: open Dexie DB named `calculadora-inversiones`; verify tables exist (empty)
 - GREEN: `Dexie` class with `scenarios`, `fundCache`, `settings` tables + indexes (`scenarios.updatedAt`, `fundCache.cachedAt`)
 - **Verify**: test passes
+- Done: `src/lib/db/dexie.ts` (3 tables, &id/&key primary keys, indexes on name/updatedAt/isActive/fetchedAt); 7 cases in `dexie.spec.ts`.
 
-### Task 2.2: Zustand scenario store with partialize (RED then GREEN)
+### [x] Task 2.2: Zustand scenario store with partialize (RED then GREEN)
 - RED: `useScenarioStore` with create/duplicate/rename/delete/setActive actions + persistence via Dexie (debounced 400ms)
 - GREEN: implement; partialize excludes transient state (`ui.openAccordion`, `scroll.y`, etc.)
 - **Verify**: tests pass for every action
+- Done: `src/stores/scenario-store.ts` with createDefaultScenario seed (20y, Vanguard Global + EM, 2.8% avgRateInput), all CRUD actions, and the DB CRUD helpers in `src/lib/db/{scenarios,fund-cache}.ts`. 15+13 tests across the store and CRUD layer.
 
-### Task 2.3: Zustand UI store (transient, NOT persisted) (RED then GREEN)
+### [x] Task 2.3: Zustand UI store (transient, NOT persisted) (RED then GREEN)
 - `useUiStore` for ephemeral state (sidebar open, last focused field, etc.)
 - **Verify**: store is NOT in the Dexie schema
+- Done: `src/stores/ui-store.ts` with sidebarOpen/lastFocusedField/toast; test explicitly asserts the store is NOT in `db.tables` map.
 
-### Task 2.4: Zustand sync store (status, lastSyncAt) (RED then GREEN)
+### [x] Task 2.4: Zustand sync store (status, lastSyncAt) (RED then GREEN)
 - `useSyncStore` with `status: 'idle' | 'syncing' | 'success' | 'error'`, `lastSyncAt: ISO-8601 | null`
 - Persists to Dexie `settings` table
 - **Verify**: tests pass
+- Done: `src/stores/sync-store.ts` with setStatus/setLastSyncAt/setConfigured; hydrate round-trip verified in `hydrate.spec.ts`.
 
-### Task 2.5: Hydration on app load (RED then GREEN)
+### [x] Task 2.5: Hydration on app load (RED then GREEN)
 - `hydrateStores()` reads from Dexie on app boot, populates Zustand stores
 - **Verify**: test passes — Dexie is read once at boot, not on every render
+- Done: `src/lib/persistence/hydrate.ts` + `serializer.ts` (strips transient Index fields per design.md §11). Test asserts `db.scenarios.toArray` is called exactly once during boot.
 
-### Task 2.6: Inflation store fix — `syncInflation(n)` MUST extend with `avgRateInput` (RED then GREEN)
+### [x] Task 2.6: Inflation store fix — `syncInflation(n)` MUST extend with `avgRateInput` (RED then GREEN)
 - **🚨 CRITICAL FIX**: JSX's `syncInflation` only extended if `n > prev.length`, missing the case where years shrink and then re-grow with the wrong fill rate. Lock the invariant `inflation.length === years` at this layer.
 - RED: scenario with `years=20, inflation.length=20`; call `setYears(25)`; assert `inflation.length === 25` AND new rows use `avgRateInput`, NOT 0
 - RED: scenario with `years=20`; `setYears(15)`; assert `inflation.length === 15` (truncate, not extend with 0)
 - GREEN: implement `syncInflation(n)` correctly
 - **Verify**: regression tests pass — this is THE bug from explore §B
+- Done: `src/lib/inflation/normalize.ts` — `syncInflation` extends with `avgRateInput` (not 0/undefined), truncates when shrinking, returns same reference on no-op. `updateInflationYear` and `applyAverageToEstimates` preserve the `real` flag. 9 regression tests cover extend/truncate/no-op, invariant length === n for n ∈ {1,5,10,30,60}, and `real` preservation across sync.
 
-### Task 2.7: REFACTOR pass
+### [x] Task 2.7: REFACTOR pass
 - Extract action helpers; reduce store boilerplate
 - **Verify**: tests still pass
+- Done: scenario-store delegates all inflation math to `@/lib/inflation/normalize`; serializer isolates the Index transient-field strip; CRUD layer separates `scenarios.ts` (active-record bookkeeping) from `fund-cache.ts` (TTL helper). No leftover boilerplate.
 
 ### PR 2 Gate
 
-`pnpm vitest run` green; mutation tests cover `syncInflation`, `updateInflationYear`, `applyAverageToEstimates`, `setYears`, all scenario CRUD actions. `inflation.length === years` invariant enforced and tested.
+`pnpm vitest run` green (108/108); `pnpm typecheck` 0 errors; `pnpm lint` 0 errors / 0 warnings; `inflation.length === years` invariant enforced at the store boundary and covered by 6 dedicated regression tests; syncInflation/updateInflationYear/applyAverageToEstimates/setYears and all scenario CRUD actions all have unit coverage.
 
 ---
 
@@ -166,37 +175,37 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~370
 - **Test plan**: RTL for add/remove index, add/remove phase, year change auto-extends inflation, locale routing resolves `/` → `/es`
 
-### Task 3.1: RSC layout + locale routing
+### Task 3.1: RSC layout + locale routing ✅
 - `src/app/[locale]/layout.tsx` server component — loads fonts, renders `<html lang="es">`, wraps children in `<I18nProvider>`
 - `src/middleware.ts` (or `next.config.ts` redirects) routes `/` → `/es`
 - `generateStaticParams` returns `['es']`
 - **Verify**: `/` redirects to `/es`; `/es` renders
 
-### Task 3.2: Calculator island (client boundary)
+### Task 3.2: Calculator island (client boundary) ✅
 - `src/components/calculator-island.tsx` marked `"use client"` — single hydration boundary
 - Imports scenario store, hydrates from Dexie on mount
 - **Verify**: hydration visible in React DevTools; no scenario data on server
 
-### Task 3.3: Horizon field + IndexCard + PhaseRow
+### Task 3.3: Horizon field + IndexCard + PhaseRow ✅
 - Horizon: number input 1–60, calls `setYears` + `syncInflation`
 - IndexCard: name (editable), capital initial (€), rate (%), rate preset chips, phase rows
 - PhaseRow: from/to year pickers + monthly € input + delete button
 - **Verify**: RTL — add index, add phase, delete phase, edit name, edit rate
 
-### Task 3.4: Rate presets chips (MSCI World 8, S&P 500 9, Emergentes 6, Nasdaq 100 11)
+### Task 3.4: Rate presets chips (MSCI World 8, S&P 500 9, Emergentes 6, Nasdaq 100 11) ✅
 - Clicking a chip sets the index's rate
 - **Verify**: RTL — click each chip, assert rate updates
 
-### Task 3.5: Inflation grid (read-only here; editor is PR 5)
+### Task 3.5: Inflation grid (read-only here; editor is PR 5) ✅
 - Display only — values from store
 - **Verify**: renders the inflation array length equal to years
 
-### Task 3.6: Accessibility primitives (IconButton aria-label enforced by TS)
+### Task 3.6: Accessibility primitives (IconButton aria-label enforced by TS) ✅
 - All icon buttons have `aria-label` (TS enforces via IconButton wrapper)
 - `:focus-visible` gold outline (`#C9A227`)
 - **Verify**: TS compile fails if any IconButton lacks aria-label
 
-### Task 3.7: REFACTOR pass
+### Task 3.7: REFACTOR pass ✅
 
 ### PR 3 Gate
 
@@ -212,12 +221,13 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~330
 - **Test plan**: RTL renders with mocked engine output fixtures; tooltip formats EUR with `Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 })`
 
-### Task 4.1: HeroCards (nominal gold + real teal)
+### [x] Task 4.1: HeroCards (nominal gold + real teal) ✅
 - Two cards side by side (responsive: stack under 780px)
 - `aria-live="polite"` region for screen readers on engine re-run
 - **Verify**: renders totals; accessible name on each card
+- Done: `src/components/ledger/HeroCards.tsx` + 4 RTL tests. Cards use `role="region"` with `aria-label`, wrapped in `aria-live="polite"` + `aria-atomic="true"`.
 
-### Task 4.2: ProjectionChart (ComposedChart with gradient + dashed Aportado)
+### [x] Task 4.2: ProjectionChart (ComposedChart with gradient + dashed Aportado) ✅
 - `Area dataKey="Nominal"` with gradient fill (gold→teal transparent)
 - `Line dataKey="Aportado"` dashed gray
 - `Line dataKey="Real"` teal solid
@@ -225,27 +235,34 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - X-axis: `Año N` (interval `Math.floor(years/8)`)
 - Y-axis: `Math.round(v/1000) + 'k'`
 - **Verify**: recharts renders; data array shape matches engine
+- Done: `src/components/ledger/ProjectionChart.tsx` + 4 RTL tests. Uses recharts `ComposedChart` with SVG `<linearGradient>`.
 
-### Task 4.3: ChartTooltip with EUR formatting
+### [x] Task 4.3: ChartTooltip with EUR formatting ✅
 - Custom tooltip component: year label + each dataKey with `fmtEUR(value)`
 - **Verify**: RTL — pass mock payload, assert rendered values
+- Done: `src/components/ledger/ChartTooltip.tsx` + 4 RTL tests. Uses `Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 })`.
 
-### Task 4.4: BreakdownTable per-index final
+### [x] Task 4.4: BreakdownTable per-index final ✅
 - List of `{name, contributed, nominal}` per index
 - Color swatch matches index color
 - **Verify**: renders perIndexFinal array
+- Done: `src/components/ledger/BreakdownTable.tsx` + 5 RTL tests. Color swatch via `data-color-swatch` span.
 
-### Task 4.5: YearlyTable with sticky header
+### [x] Task 4.5: YearlyTable with sticky header ✅
 - Columns: Año / Aportado / Nominal / Real / Ganancia real
 - `maxHeight: 320, overflowY: auto` scroll
 - Sticky `<thead>` with `top: 0`
 - **Verify**: RTL — scroll behavior, sticky header
+- Done: `src/components/ledger/YearlyTable.tsx` + 6 RTL tests. Sticky header via inline `position: sticky; top: 0`.
 
-### Task 4.6: Aria-live region for hero numbers
+### [x] Task 4.6: Aria-live region for hero numbers ✅
 - Hero numbers wrapped in `<div aria-live="polite" aria-atomic="true">`
 - **Verify**: axe-core finds no violations
+- Done: Covered by HeroCards task 4.1 — wrapper div has `aria-live="polite"` and `aria-atomic="true"`.
 
-### Task 4.7: REFACTOR pass
+### [x] Task 4.7: REFACTOR pass ✅
+- Extracted shared `fmtEUR` formatter to `src/lib/format.ts` (used by HeroCards, ChartTooltip, BreakdownTable, YearlyTable).
+- All components TS-strict, no `any`, ESLint clean.
 
 ### PR 4 Gate
 
@@ -261,17 +278,17 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~200
 - **Test plan**: store mutations covered; UI behavior covered; **regression test for the years-change bug**
 
-### Task 5.1: Inline edit per row → sets `real=true`
+### [x] Task 5.1: Inline edit per row → sets `real=true`
 - Each inflation row is now editable
 - On edit, dispatch `updateInflationYear(idx, val)` which sets `real: true`
 - **Verify**: RTL — edit row, assert `real=true`
 
-### Task 5.2: "Aplicar a años sin dato real" button
+### [x] Task 5.2: "Aplicar a años sin dato real" button
 - Global `avgRateInput` field
 - Button dispatches `applyAverageToEstimates` which fills non-real rows from avg
 - **Verify**: RTL — set avg, click button, assert non-real rows updated, real rows untouched
 
-### Task 5.3: Regression test for years-change path
+### [x] Task 5.3: Regression test for years-change path
 - **🚨 Same fix as Task 2.6 but at the component level**: change years 20→25 in the UI, assert new rows use `avgRateInput`, NOT 0
 - **Verify**: RTL — change years, observe new rows
 
@@ -289,7 +306,7 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~360
 - **Test plan**: `msw` × 6 handlers (200, 503 missing key, 400 bad JSON, 502 non-2xx, 413 oversized name, 200 truncated); Dexie TTL freshness; in-flight dedupe; debounce
 
-### Task 6.1: API route handler — calls Anthropic, parses JSON, returns 4-shape
+### [x] Task 6.1: API route handler — calls Anthropic, parses JSON, returns 4-shape
 - `POST /api/funds/lookup` with `{ name: string }`
 - Server reads `ANTHROPIC_API_KEY` from `process.env`; if missing, return 503 with `{ code: 'api_error', message: 'ANTHROPIC_API_KEY no configurada' }`
 - Calls Anthropic API with the same prompt as JSX + `web_search_20250305` tool
@@ -297,24 +314,24 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - Returns 200 with `{ code: 'truncated' | 'no_json' | 'bad_json' | 'api_error', message }` on failure
 - **Verify**: msw tests for all 6 paths
 
-### Task 6.2: extractJsonObject helper (the brace-matching one from JSX) — port + unit test
+### [x] Task 6.2: extractJsonObject helper (the brace-matching one from JSX) — port + unit test
 - Pure function, NO Anthropic dependency
 - Unit tests: well-formed JSON, truncated JSON, JSON with markdown fence, JSON with trailing garbage
 - **Verify**: tests pass
 
-### Task 6.3: Client lookup wrapper — cache-first
+### [x] Task 6.3: Client lookup wrapper — cache-first
 - `lookupFundClient(name)` first checks Dexie cache (Task 6.4), then calls `/api/funds/lookup`
 - Returns `Result<{ encontrado, ... } | { code: error }>`
 - **Verify**: msw test for cache hit (no network call) and cache miss (network call)
 
-### Task 6.4: Dexie fundCache table (30d TTL)
+### [x] Task 6.4: Dexie fundCache table (30d TTL)
 - Add `fundCache` table to Dexie schema (created in PR 2, populated here)
 - Key: normalized query string (lowercase, trim)
 - Value: `{ result: {...}, cachedAt: ISO-8601 }`
 - TTL: 30 days; expired entries pruned on access
 - **Verify**: cache hit returns within 1ms; expired cache misses
 
-### Task 6.5: 4-error UX
+### [x] Task 6.5: 4-error UX
 - `truncated`: "La búsqueda necesitó más pasos de los que caben en una respuesta..."
 - `no_json`: "No se ha podido interpretar la respuesta..."
 - `bad_json`: "La respuesta llegó incompleta..."
@@ -322,16 +339,16 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - Each shown in a Toast or LiveRegion with retry button
 - **Verify**: RTL — mock each error code, assert correct message
 
-### Task 6.6: Disable button if `ANTHROPIC_API_KEY` not configured
+### [x] Task 6.6: Disable button if `ANTHROPIC_API_KEY` not configured
 - Server tells client whether the key is configured (in `/api/health` or in the route's 503 response)
 - Client hides/disables the search button if not configured
 - **Verify**: RTL — no key → button disabled with hint
 
-### Task 6.7: 1s client-side debounce on the search button
+### [x] Task 6.7: 1s client-side debounce on the search button
 - Prevent rapid clicks from spamming Anthropic
 - **Verify**: RTL — click rapidly, assert only one request
 
-### Task 6.8: REFACTOR pass
+### [x] Task 6.8: REFACTOR pass
 
 ### PR 6 Gate
 
@@ -347,43 +364,43 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~290
 - **Test plan**: mocked Supabase client (`vi.mock`), LWW resolution tested for both branches, conflict toast
 
-### Task 7.1: Supabase client — env-gated
+### [x] Task 7.1: Supabase client — env-gated
 - Already created in Phase 0; verify and harden
 - Returns `null` if env vars missing
 - **Verify**: no errors when env missing
 
-### Task 7.2: Anonymous auth bootstrap — `settings.userId` from `crypto.randomUUID()`
+### [x] Task 7.2: Anonymous auth bootstrap — `settings.userId` from `crypto.randomUUID()`
 - On first run, generate UUID v4 and persist to Dexie `settings.userId`
 - Reuse on subsequent runs
 - **Verify**: stable UUID across reloads
 
-### Task 7.3: Push scenario to Supabase
+### [x] Task 7.3: Push scenario to Supabase
 - `pushScenario(scenario)` upserts to `scenarios` table with client-supplied `id`
 - Server trigger sets `updated_at = now()`
 - **Verify**: mock test — push succeeds, trigger fires (verified by `updated_at` change)
 
-### Task 7.4: Pull scenarios from Supabase
+### [x] Task 7.4: Pull scenarios from Supabase
 - `pullScenarios()` fetches all rows for current `user_id`
 - Sorted by `updated_at desc`
 - **Verify**: mock test — pull returns expected shape
 
-### Task 7.5: LWW resolver using server `updated_at`
+### [x] Task 7.5: LWW resolver using server `updated_at`
 - For each remote scenario, compare with local by `updated_at`
 - Newer wins
 - Ties: local wins (deterministic)
 - **Verify**: tests for both branches (local newer → keep local; remote newer → overwrite)
 
-### Task 7.6: Conflict toast on losing-device overwrite
+### [x] Task 7.6: Conflict toast on losing-device overwrite
 - When LWW overwrites local changes, show toast "Tus cambios fueron sobrescritos por otro dispositivo"
 - Toast has action to view the latest
 - **Verify**: RTL — simulate conflict, assert toast
 
-### Task 7.7: SyncStatus UI (idle/syncing/success/error)
+### [x] Task 7.7: SyncStatus UI (idle/syncing/success/error)
 - Button "Sincronizar" + status indicator
 - Hidden entirely (not disabled) when env vars missing
 - **Verify**: RTL — click sync, assert status transitions
 
-### Task 7.8: REFACTOR pass
+### [x] Task 7.8: REFACTOR pass
 
 ### PR 7 Gate
 
