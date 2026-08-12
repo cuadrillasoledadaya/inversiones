@@ -32,9 +32,13 @@ describe('InflationGrid', () => {
   it('displays each year and its inflation rate', () => {
     render(<InflationGrid />);
     expect(screen.getByText('Año 1')).toBeInTheDocument();
-    const inputs = screen.getAllByRole('spinbutton');
-    expect(inputs).toHaveLength(5);
-    inputs.forEach((input) => {
+    // Only count the year-specific inputs (not the avgRateInput)
+    const yearInputs = [];
+    for (let y = 1; y <= 5; y++) {
+      yearInputs.push(screen.getByRole('spinbutton', { name: `Año ${y}` }));
+    }
+    expect(yearInputs).toHaveLength(5);
+    yearInputs.forEach((input) => {
       expect(input).toHaveValue(2.8);
     });
   });
@@ -57,8 +61,13 @@ describe('InflationGrid', () => {
 
   it('renders numeric inputs for each inflation rate', () => {
     render(<InflationGrid />);
+    // 5 year inputs + 1 avgRateInput = 6 spinbuttons total
     const inputs = screen.getAllByRole('spinbutton');
-    expect(inputs).toHaveLength(5);
+    expect(inputs).toHaveLength(6);
+    // Verify the year-specific inputs exist
+    for (let y = 1; y <= 5; y++) {
+      expect(screen.getByRole('spinbutton', { name: `Año ${y}` })).toBeInTheDocument();
+    }
   });
 
   it('edits a row and sets real=true on that entry', () => {
@@ -90,5 +99,44 @@ describe('InflationGrid', () => {
     const input = screen.getByRole('spinbutton', { name: /Año 1/i });
     // The input for a real row should have a teal color class
     expect(input).toHaveClass('text-[var(--teal)]');
+  });
+
+  // --- Task 5.2: "Aplicar a años sin dato real" button ---
+
+  it('renders the average rate input and apply button', () => {
+    render(<InflationGrid />);
+    expect(
+      screen.getByRole('spinbutton', { name: /Tasa promedio/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Aplicar a años sin dato real/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('apply button fills non-real rows with avgRateInput, leaves real rows untouched', () => {
+    useScenarioStore.setState({
+      years: 4,
+      avgRateInput: 3.2,
+      inflation: [
+        { year: 1, rate: 2.8, real: true },
+        { year: 2, rate: 1.5, real: false },
+        { year: 3, rate: 0.5, real: false },
+        { year: 4, rate: 4.0, real: true },
+      ],
+    });
+    render(<InflationGrid />);
+
+    const btn = screen.getByRole('button', { name: /Aplicar a años sin dato real/i });
+    btn.click();
+
+    const state = useScenarioStore.getState();
+    // Real rows untouched
+    expect(state.inflation[0].rate).toBe(2.8);
+    expect(state.inflation[0].real).toBe(true);
+    expect(state.inflation[3].rate).toBe(4.0);
+    expect(state.inflation[3].real).toBe(true);
+    // Non-real rows filled with avgRateInput
+    expect(state.inflation[1].rate).toBe(3.2);
+    expect(state.inflation[2].rate).toBe(3.2);
   });
 });
