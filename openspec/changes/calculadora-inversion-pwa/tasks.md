@@ -221,12 +221,13 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~330
 - **Test plan**: RTL renders with mocked engine output fixtures; tooltip formats EUR with `Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 })`
 
-### Task 4.1: HeroCards (nominal gold + real teal)
+### [x] Task 4.1: HeroCards (nominal gold + real teal) ✅
 - Two cards side by side (responsive: stack under 780px)
 - `aria-live="polite"` region for screen readers on engine re-run
 - **Verify**: renders totals; accessible name on each card
+- Done: `src/components/ledger/HeroCards.tsx` + 4 RTL tests. Cards use `role="region"` with `aria-label`, wrapped in `aria-live="polite"` + `aria-atomic="true"`.
 
-### Task 4.2: ProjectionChart (ComposedChart with gradient + dashed Aportado)
+### [x] Task 4.2: ProjectionChart (ComposedChart with gradient + dashed Aportado) ✅
 - `Area dataKey="Nominal"` with gradient fill (gold→teal transparent)
 - `Line dataKey="Aportado"` dashed gray
 - `Line dataKey="Real"` teal solid
@@ -234,27 +235,34 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - X-axis: `Año N` (interval `Math.floor(years/8)`)
 - Y-axis: `Math.round(v/1000) + 'k'`
 - **Verify**: recharts renders; data array shape matches engine
+- Done: `src/components/ledger/ProjectionChart.tsx` + 4 RTL tests. Uses recharts `ComposedChart` with SVG `<linearGradient>`.
 
-### Task 4.3: ChartTooltip with EUR formatting
+### [x] Task 4.3: ChartTooltip with EUR formatting ✅
 - Custom tooltip component: year label + each dataKey with `fmtEUR(value)`
 - **Verify**: RTL — pass mock payload, assert rendered values
+- Done: `src/components/ledger/ChartTooltip.tsx` + 4 RTL tests. Uses `Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 })`.
 
-### Task 4.4: BreakdownTable per-index final
+### [x] Task 4.4: BreakdownTable per-index final ✅
 - List of `{name, contributed, nominal}` per index
 - Color swatch matches index color
 - **Verify**: renders perIndexFinal array
+- Done: `src/components/ledger/BreakdownTable.tsx` + 5 RTL tests. Color swatch via `data-color-swatch` span.
 
-### Task 4.5: YearlyTable with sticky header
+### [x] Task 4.5: YearlyTable with sticky header ✅
 - Columns: Año / Aportado / Nominal / Real / Ganancia real
 - `maxHeight: 320, overflowY: auto` scroll
 - Sticky `<thead>` with `top: 0`
 - **Verify**: RTL — scroll behavior, sticky header
+- Done: `src/components/ledger/YearlyTable.tsx` + 6 RTL tests. Sticky header via inline `position: sticky; top: 0`.
 
-### Task 4.6: Aria-live region for hero numbers
+### [x] Task 4.6: Aria-live region for hero numbers ✅
 - Hero numbers wrapped in `<div aria-live="polite" aria-atomic="true">`
 - **Verify**: axe-core finds no violations
+- Done: Covered by HeroCards task 4.1 — wrapper div has `aria-live="polite"` and `aria-atomic="true"`.
 
-### Task 4.7: REFACTOR pass
+### [x] Task 4.7: REFACTOR pass ✅
+- Extracted shared `fmtEUR` formatter to `src/lib/format.ts` (used by HeroCards, ChartTooltip, BreakdownTable, YearlyTable).
+- All components TS-strict, no `any`, ESLint clean.
 
 ### PR 4 Gate
 
