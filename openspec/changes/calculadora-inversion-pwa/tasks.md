@@ -306,7 +306,7 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - **Line estimate**: ~360
 - **Test plan**: `msw` × 6 handlers (200, 503 missing key, 400 bad JSON, 502 non-2xx, 413 oversized name, 200 truncated); Dexie TTL freshness; in-flight dedupe; debounce
 
-### Task 6.1: API route handler — calls Anthropic, parses JSON, returns 4-shape
+### [x] Task 6.1: API route handler — calls Anthropic, parses JSON, returns 4-shape
 - `POST /api/funds/lookup` with `{ name: string }`
 - Server reads `ANTHROPIC_API_KEY` from `process.env`; if missing, return 503 with `{ code: 'api_error', message: 'ANTHROPIC_API_KEY no configurada' }`
 - Calls Anthropic API with the same prompt as JSX + `web_search_20250305` tool
@@ -314,24 +314,24 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - Returns 200 with `{ code: 'truncated' | 'no_json' | 'bad_json' | 'api_error', message }` on failure
 - **Verify**: msw tests for all 6 paths
 
-### Task 6.2: extractJsonObject helper (the brace-matching one from JSX) — port + unit test
+### [x] Task 6.2: extractJsonObject helper (the brace-matching one from JSX) — port + unit test
 - Pure function, NO Anthropic dependency
 - Unit tests: well-formed JSON, truncated JSON, JSON with markdown fence, JSON with trailing garbage
 - **Verify**: tests pass
 
-### Task 6.3: Client lookup wrapper — cache-first
+### [x] Task 6.3: Client lookup wrapper — cache-first
 - `lookupFundClient(name)` first checks Dexie cache (Task 6.4), then calls `/api/funds/lookup`
 - Returns `Result<{ encontrado, ... } | { code: error }>`
 - **Verify**: msw test for cache hit (no network call) and cache miss (network call)
 
-### Task 6.4: Dexie fundCache table (30d TTL)
+### [x] Task 6.4: Dexie fundCache table (30d TTL)
 - Add `fundCache` table to Dexie schema (created in PR 2, populated here)
 - Key: normalized query string (lowercase, trim)
 - Value: `{ result: {...}, cachedAt: ISO-8601 }`
 - TTL: 30 days; expired entries pruned on access
 - **Verify**: cache hit returns within 1ms; expired cache misses
 
-### Task 6.5: 4-error UX
+### [x] Task 6.5: 4-error UX
 - `truncated`: "La búsqueda necesitó más pasos de los que caben en una respuesta..."
 - `no_json`: "No se ha podido interpretar la respuesta..."
 - `bad_json`: "La respuesta llegó incompleta..."
@@ -339,16 +339,16 @@ ALL four tasks must pass before PR 1 starts. If `pnpm build` does NOT emit `publ
 - Each shown in a Toast or LiveRegion with retry button
 - **Verify**: RTL — mock each error code, assert correct message
 
-### Task 6.6: Disable button if `ANTHROPIC_API_KEY` not configured
+### [x] Task 6.6: Disable button if `ANTHROPIC_API_KEY` not configured
 - Server tells client whether the key is configured (in `/api/health` or in the route's 503 response)
 - Client hides/disables the search button if not configured
 - **Verify**: RTL — no key → button disabled with hint
 
-### Task 6.7: 1s client-side debounce on the search button
+### [x] Task 6.7: 1s client-side debounce on the search button
 - Prevent rapid clicks from spamming Anthropic
 - **Verify**: RTL — click rapidly, assert only one request
 
-### Task 6.8: REFACTOR pass
+### [x] Task 6.8: REFACTOR pass
 
 ### PR 6 Gate
 
